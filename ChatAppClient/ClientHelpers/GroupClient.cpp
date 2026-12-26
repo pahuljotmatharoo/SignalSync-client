@@ -118,9 +118,14 @@ namespace SignalSync {
     }
 
     void ChattingWindow::displayGroupMessages(const QString& t_group_name) {
-        GroupMessage& group_messages = *m_groupMessages[t_group_name];
+        //GroupMessage& group_messages = *m_groupMessages[t_group_name];
 
-        auto& vec_m = group_messages.getMessages();
+        auto group_messages = m_data.getGroupMessage(t_group_name);
+        if (!group_messages) {
+            return;
+        }
+
+        auto vec_m = group_messages.value()->getMessages();
 
         for (auto& [group_name, message] : vec_m) {
             displayMessages(*message, t_group_name, GroupB);

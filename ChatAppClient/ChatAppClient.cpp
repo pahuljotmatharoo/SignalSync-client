@@ -76,7 +76,7 @@ namespace SignalSync {
 
         QMessageBox::information(this, tr("Logged in!"), tr("Logged in as %1").arg(m_username));
 
-        auto* window = new ChattingWindow;
+        auto* window = new ChattingWindow(m_username);
         window->setNetwork(this->m_network);
         window->setSelfUser(m_username);
         window->setApiKey(m_apiKey);

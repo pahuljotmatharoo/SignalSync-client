@@ -18,7 +18,7 @@ namespace SignalSync {
     const std::string RED_HEX = "#ff6b6b";
 
     void ChattingWindow::addMessage(std::string username_toadd, std::string message_toadd, std::string overall_sender) {
-        message_toadd = decrypt(message_toadd).toStdString();
+        QString message_toaddd = decrypt(message_toadd);
 
         {
             LockGuard guard(m_generalSemaphore);
@@ -26,18 +26,18 @@ namespace SignalSync {
                 m_messages.emplace(QString::fromStdString(username_toadd), UniquePtr<UserMessage>(UserMessage(QString::fromStdString(username_toadd))));
             }
             if (overall_sender == m_selfUsername) {
-                m_messages[QString::fromStdString(username_toadd)]->addMessage(std::make_pair(CURR_USER, message_toadd));
+                m_messages[QString::fromStdString(username_toadd)]->addMessage(std::make_pair(CURR_USER, message_toaddd));
             }
             else {
-                m_messages[QString::fromStdString(username_toadd)]->addMessage(std::make_pair(OTHER_USER, message_toadd));
+                m_messages[QString::fromStdString(username_toadd)]->addMessage(std::make_pair(OTHER_USER, message_toaddd));
             }
         }
 
-        QMetaObject::invokeMethod(this, [=] { this->sendMessageToScreenRecv(QString::fromStdString(message_toadd), QString::fromStdString(username_toadd), UserB); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [=] { this->sendMessageToScreenRecv(message_toaddd, QString::fromStdString(username_toadd), UserB); }, Qt::QueuedConnection);
     }
 
 
-    void ChattingWindow::addUser(const std::string username) {
+    void ChattingWindow::addUser(const std::string& username) {
         LockGuard guard(m_generalSemaphore);
         QString username_q = QString::fromStdString(username);
         if ((m_Users).find(username_q) == (m_Users).end()) {
@@ -46,11 +46,13 @@ namespace SignalSync {
     }
 
     void ChattingWindow::displayUserMessages(const QString& t_user_name) {
-        UserMessage& user_messages = *m_messages[t_user_name];
+        //UserMessage& user_messages = *m_messages[t_user_name];
+        auto user_messages = m_data.getUserMessage(t_user_name);
+        if (user_messages) {
+            displayMessages(*user_messages.value(), t_user_name, UserB);
 
-        displayMessages(user_messages, t_user_name, UserB);
-
-        displayFileButtons(t_user_name);
+            displayFileButtons(t_user_name);
+        }
     }
 
     void ChattingWindow::displayMessages(UserMessage& t_messages, const QString& user_or_group_name, bool user_or_group) {
@@ -58,10 +60,10 @@ namespace SignalSync {
 
         for (int i{ 0 }; i < vec.size(); i++) {
             if (vec[i].first == CURR_USER) {
-                sendMessageToScreenSend(QString::fromStdString(vec[i].second));
+                sendMessageToScreenSend(decrypt(vec[i].second.toStdString())); // need to decrypt local message
             }
             else {
-                sendMessageToScreenRecv(QString::fromStdString(vec[i].second), user_or_group_name, user_or_group);
+                sendMessageToScreenRecv(vec[i].second, user_or_group_name, user_or_group);
             }
         }
     }

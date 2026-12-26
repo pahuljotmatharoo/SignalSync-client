@@ -21,7 +21,12 @@
 #include "./Assets/HttpRequest.h"
 #include "./Assets/UnqiuePtr.h"
 #include "./Assets/FileGroup.h"
+#include "DataStructures.h"
 namespace Ui { class ChattingWindow; }
+
+// UI Methods: all display methods
+
+// Lets split up where our data is actually being stored...
 
 namespace SignalSync {
     constexpr bool OTHER_USER = true;
@@ -34,6 +39,7 @@ namespace SignalSync {
         Q_OBJECT
     private:
         Ui::ChattingWindow* m_ui;
+        std::string READ_MSG;
         bool m_userOrGroup;
         HTTPRequest m_http;
         std::string m_apiKey;
@@ -72,8 +78,9 @@ namespace SignalSync {
         std::atomic<bool> m_threadStop;
         File m_downloaded;
         std::string m_groupFileDownloaded;
+        DataStructures m_data;
     public:
-        explicit ChattingWindow(QWidget* parent = nullptr);
+        explicit ChattingWindow(QString t_selfUsername, QWidget* parent = nullptr);
         ~ChattingWindow();
         void setSelfUser(const QString t_username) { m_selfUsername = t_username; }
         void setApiKey(const std::string t_apiKey) { m_apiKey = t_apiKey; }
@@ -97,7 +104,7 @@ namespace SignalSync {
         void sendMessageToScreenRecv(const QString& message, const QString& user, bool type);
         void sendMessageToScreenSend(const QString& message);
         void sendUserToScreen(const QString username);
-        void addUser(const std::string username);
+        void addUser(const std::string& username);
         void removeUserfromScreen(const QString& user);
         void addGroup(const std::string group);
         void addGrouptoScreen(const QString group_name);

@@ -21,10 +21,10 @@
 // implement automatic reconnecting if the server goes offline
 
 namespace SignalSync {
-    ChattingWindow::ChattingWindow(QWidget* parent) : QMainWindow(parent), m_lastPressedUser(nullptr), m_threadStop(false), m_thread(&ChattingWindow::networkThreadFunction, this),
+    ChattingWindow::ChattingWindow(QString t_selfUsername, QWidget* parent) : QMainWindow(parent), m_lastPressedUser(nullptr), m_threadStop(false), m_thread(&ChattingWindow::networkThreadFunction, this),
         m_lastPressedGroup(nullptr), m_messageFont("Montserrat", 14), m_titleFont("Montserrat", 25),
         m_fileDownloadDone(0), m_userOrGroup(UserB), m_buttonAddGroupFont("Montserrat", 8), m_buttonFont("Montserrat", 10), m_usernameToSend(""), m_groupSemaphore(1), m_generalSemaphore(1), m_queueSemaphore(0), 
-        m_fileDownloadStart(0), m_http("localhost:8080"), m_threadPool(MAX_THREADS), m_ui(new ::Ui::ChattingWindow)
+        m_fileDownloadStart(0), m_http("localhost:8080"), m_threadPool(MAX_THREADS), m_ui(new ::Ui::ChattingWindow), m_data(t_selfUsername), m_selfUsername(t_selfUsername), READ_MSG("Ivzw Nvhhztv")
     {
         initUI();
         initEncryptMap();
@@ -38,8 +38,7 @@ namespace SignalSync {
     void ChattingWindow::networkThreadFunction() {
         NetworkRequest type{};
         while (!m_threadStop) {
-            std::size_t recvData = recv(m_network.getSockID(), reinterpret_cast<char*>(&type), sizeof(NetworkRequest), 0);
-            if (recvData > 0) {
+            if (recv(m_network.getSockID(), reinterpret_cast<char*>(&type), sizeof(NetworkRequest), 0) > 0) {
                 switch (type) {
                     case NetworkRequest::USER_MSG: {
                         networkMessageRecv();
@@ -157,13 +156,14 @@ namespace SignalSync {
 
     void ChattingWindow::networkReadChat() {
         std::string username_read = m_network.recvRead();
-        enqueue({ [=]()->void {addMessage(username_read, "Ivzw Nvhhztvh~"); }});
+        enqueue({ [=]()->void {addMessage(username_read, READ_MSG); }});
     }
 
     void ChattingWindow::processChatLogs(std::vector<ChatLog> chat_logs) {
         for (const auto& map : chat_logs) {
             for (auto& [name, message_list] : map) {
                 for (const auto& message : message_list) {
+                    m_data.addMessage(name, message.getMessage(), message.getUsername());
                     addMessage(name, message.getMessage(), message.getUsername());
                 }
             }
@@ -172,7 +172,8 @@ namespace SignalSync {
 
     void ChattingWindow::networkMessageRecv() {
         RecvUserMessage recv_msg = m_network.recvUserMessage();
-        enqueue([=]()->void {addMessage(recv_msg.getUsername(), recv_msg.getMessage()); });
+        //recv_msg
+        enqueue([=]()->void {addMessage(recv_msg.getUsername(), recv_msg.getMessage()); m_data.addMessage(recv_msg.getUsername(), recv_msg.getMessage()); });
         notificationPassUser(QString::fromStdString(recv_msg.getUsername()));
     }
 
@@ -194,7 +195,7 @@ namespace SignalSync {
 
     void ChattingWindow::networkRoomMessageRecv() {
         RecvGroupMessage group_message = m_network.recvGroupMessage();
-        enqueue([=]()->void {addMessage_group(group_message.getMessage(), group_message.getUsername(), group_message.getGroupName()); });
+        enqueue([=]()->void {addMessage_group(group_message.getMessage(), group_message.getUsername(), group_message.getGroupName()); m_data.addGroupMessage(group_message.getMessage(), group_message.getUsername(), group_message.getGroupName()); });
         notificationPassGroup(QString::fromStdString(group_message.getGroupName()));
     }
 
@@ -414,7 +415,8 @@ namespace SignalSync {
                 if ((m_messages).find(m_usernameToSend) == m_messages.end()) {
                     m_messages.emplace(m_usernameToSend, UniquePtr<UserMessage>(UserMessage(QString::fromStdString(username_to_sendStd))));
                 }
-                m_messages[m_usernameToSend]->addMessage((std::make_pair(CURR_USER, m_messageToSend.toStdString())));
+                m_messages[m_usernameToSend]->addMessage(std::make_pair(CURR_USER, m_messageToSend));
+                m_data.addMessage(m_usernameToSend.toStdString(), m_messageToSend.toStdString(), m_selfUsername.toStdString());
             }
 
             if (m_network.sendMsg(message_to_sendStd, username_to_sendStd, NetworkRequest::USER_MSG) == std::nullopt) {
@@ -442,6 +444,7 @@ namespace SignalSync {
             {
                 LockGuard guard(m_generalSemaphore);
                 m_groupMessages[m_groupToSend]->addMessage(m_selfUsername, CURR_USER, m_selfUsername + " : " + m_messageToSend);
+                m_data.addGroupMessage(m_selfUsername.toStdString() + " : " + m_messageToSend.toStdString(), m_selfUsername.toStdString(), m_groupToSend.toStdString());
             }
 
             if (m_network.sendMsg(message_to_sendStd, group_to_sendStd, NetworkRequest::ROOM_MSG) == std::nullopt) {
