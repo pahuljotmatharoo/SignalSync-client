@@ -156,7 +156,7 @@ namespace SignalSync {
 
     void ChattingWindow::networkReadChat() {
         std::string username_read = m_network.recvRead();
-        enqueue({ [=]()->void {addMessage(username_read, READ_MSG); }});
+        enqueue({ [=]()->void {m_data.addMessage(username_read, READ_MSG); }});
     }
 
     void ChattingWindow::processChatLogs(std::vector<ChatLog> chat_logs) {
@@ -164,16 +164,28 @@ namespace SignalSync {
             for (auto& [name, message_list] : map) {
                 for (const auto& message : message_list) {
                     m_data.addMessage(name, message.getMessage(), message.getUsername());
-                    addMessage(name, message.getMessage(), message.getUsername());
+                    // addMessage(name, message.getMessage(), message.getUsername());
                 }
             }
         }
     }
 
+    void SignalSync::ChattingWindow::executeGroupCreation(const QString& group_name) {
+        QPushButton* result = nullptr;
+
+        QMetaObject::invokeMethod(this, [this, &result, group_name] {
+            result = addGrouptoScreen(group_name);
+            }, Qt::BlockingQueuedConnection);
+
+        m_data.addGroup(group_name.toStdString(), result);
+    }
+
     void ChattingWindow::networkMessageRecv() {
         RecvUserMessage recv_msg = m_network.recvUserMessage();
         //recv_msg
-        enqueue([=]()->void {addMessage(recv_msg.getUsername(), recv_msg.getMessage()); m_data.addMessage(recv_msg.getUsername(), recv_msg.getMessage()); });
+        enqueue([=]()->void {
+            m_data.addMessage(recv_msg.getUsername(), recv_msg.getMessage()); 
+            });
         notificationPassUser(QString::fromStdString(recv_msg.getUsername()));
     }
 
@@ -182,7 +194,13 @@ namespace SignalSync {
         if (username.size() == 0) {
             return;
         }
-        QMetaObject::invokeMethod(this, [=] { this->removeUserfromScreen(QString::fromStdString(username)); }, Qt::QueuedConnection);
+        QString converted_username = QString::fromStdString(username);
+        auto user_button = m_data.getUserButton(converted_username);
+        if (!user_button) { return; }
+        QMetaObject::invokeMethod(this, [=] {
+            this->m_data.removeUser(converted_username);
+            this->removeUserfromScreen(user_button.value());
+            }, Qt::QueuedConnection);
     }
 
     void SignalSync::ChattingWindow::networkRoomCreateRecv() {
@@ -190,12 +208,15 @@ namespace SignalSync {
         if (group_name.size() == 0) {
             return;
         }
-        enqueue([=]()->void {addGroup(group_name); });
+        executeGroupCreation(QString::fromStdString(group_name));
     }
 
     void ChattingWindow::networkRoomMessageRecv() {
         RecvGroupMessage group_message = m_network.recvGroupMessage();
-        enqueue([=]()->void {addMessage_group(group_message.getMessage(), group_message.getUsername(), group_message.getGroupName()); m_data.addGroupMessage(group_message.getMessage(), group_message.getUsername(), group_message.getGroupName()); });
+        enqueue([=]()->void {
+            m_data.addGroupMessage(group_message.getMessage(), group_message.getUsername(), group_message.getGroupName()); 
+            QMetaObject::invokeMethod(this, [=] { this->sendMessageToScreenRecv(QString::fromStdString(group_message.getMessage() + " : " + group_message.getUsername()), QString::fromStdString(group_message.getGroupName()), GroupB); }, Qt::QueuedConnection);
+        });
         notificationPassGroup(QString::fromStdString(group_message.getGroupName()));
     }
 
@@ -207,7 +228,7 @@ namespace SignalSync {
         }
 
         for (const auto& group_name : list_group.first) {
-            addGroup(group_name);
+            executeGroupCreation(QString::fromStdString(group_name));
         }
     }
 
@@ -225,14 +246,30 @@ namespace SignalSync {
 
     void ChattingWindow::networkUserListRecv() {
         std::pair<std::vector<std::string>, uint32_t> list_users = m_network.recvList();
-        for (const std::string& user : list_users.first) {
-            enqueue([=]()->void {addUser(user); });
+        for (const std::string& username : list_users.first) {
+            enqueue([=]()->void {
+                QPushButton* result = nullptr;
+
+                QMetaObject::invokeMethod(this, [this, &result, username] {
+                    result = sendUserToScreen(QString::fromStdString(username));
+                    }, Qt::BlockingQueuedConnection);
+
+                m_data.addUser(username, result);
+                });
         }
     }
 
     void ChattingWindow::networkUserJoinRecv() {
         std::string username = m_network.recvString();
-        enqueue([=]()->void {addUser(username); });
+        enqueue([=]()->void {
+            QPushButton* result = nullptr;
+
+            QMetaObject::invokeMethod(this, [this, &result, username] {
+                result = sendUserToScreen(QString::fromStdString(username));
+                }, Qt::BlockingQueuedConnection);
+
+            m_data.addUser(username, result);
+        });
     }
 
     void ChattingWindow::networkDownloadFile() {
@@ -410,14 +447,14 @@ namespace SignalSync {
                 return;
             }
 
-            {
-                LockGuard guard(m_generalSemaphore);
-                if ((m_messages).find(m_usernameToSend) == m_messages.end()) {
-                    m_messages.emplace(m_usernameToSend, UniquePtr<UserMessage>(UserMessage(QString::fromStdString(username_to_sendStd))));
-                }
-                m_messages[m_usernameToSend]->addMessage(std::make_pair(CURR_USER, m_messageToSend));
+            // {
+                //LockGuard guard(m_generalSemaphore);
+                //if ((m_messages).find(m_usernameToSend) == m_messages.end()) {
+                //    m_messages.emplace(m_usernameToSend, UniquePtr<UserMessage>(UserMessage(QString::fromStdString(username_to_sendStd))));
+                //}
+                // m_messages[m_usernameToSend]->addMessage(std::make_pair(CURR_USER, m_messageToSend));
                 m_data.addMessage(m_usernameToSend.toStdString(), m_messageToSend.toStdString(), m_selfUsername.toStdString());
-            }
+            // }
 
             if (m_network.sendMsg(message_to_sendStd, username_to_sendStd, NetworkRequest::USER_MSG) == std::nullopt) {
                 ChatAppClient::sendError("Connection Lost! Please reconnect!");
@@ -443,7 +480,7 @@ namespace SignalSync {
 
             {
                 LockGuard guard(m_generalSemaphore);
-                m_groupMessages[m_groupToSend]->addMessage(m_selfUsername, CURR_USER, m_selfUsername + " : " + m_messageToSend);
+                // m_groupMessages[m_groupToSend]->addMessage(m_selfUsername, CURR_USER, m_selfUsername + " : " + m_messageToSend);
                 m_data.addGroupMessage(m_selfUsername.toStdString() + " : " + m_messageToSend.toStdString(), m_selfUsername.toStdString(), m_groupToSend.toStdString());
             }
 
@@ -523,7 +560,7 @@ namespace SignalSync {
     }
 
     void ChattingWindow::encrypt(QString& message) {
-        for (std::size_t i = 0; i < message.length(); i++) {
+        for (auto i = 0; i < message.length(); i++) {
             if (message[i] == ' ') {
                 continue;
             }

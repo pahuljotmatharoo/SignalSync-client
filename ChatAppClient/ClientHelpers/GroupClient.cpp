@@ -163,37 +163,13 @@ namespace SignalSync {
         QMetaObject::invokeMethod(this, [=] { this->addGrouptoScreen(group_name); }, Qt::QueuedConnection);
     }
 
-    void ChattingWindow::addMessage_group(std::string message_toadd, const std::string username_toadd, const std::string group_toadd) {
-        QString message_r = QString::fromStdString(message_toadd);
-        encrypt(message_r);
-        message_toadd = message_r.toStdString();
-
-        {
-            LockGuard guard(m_generalSemaphore);
-
-            if (m_groupMessages.find(QString::fromStdString(group_toadd)) == m_groupMessages.end()) {
-                m_groupMessages.insert(std::make_pair(QString::fromStdString(group_toadd), UniquePtr<GroupMessage>(GroupMessage(QString::fromStdString(group_toadd)))));
-            }
-
-            if (m_Groups.find(QString::fromStdString(group_toadd)) == m_Groups.end()) {
-                QMetaObject::invokeMethod(this, [=] { this->createIfGroupMissing(QString::fromStdString(group_toadd)); }, Qt::QueuedConnection);
-            }
-
-            m_groupMessages[QString::fromStdString(group_toadd)]->addMessage(QString::fromStdString(username_toadd), OTHER_USER, QString::fromStdString(username_toadd) + ":" + message_r);
-
-        }
-
-        //we'll be able to display right away to screen, needs to run on the gui thread (main thread)
-        QMetaObject::invokeMethod(this, [=] { this->sendMessageToScreenRecv(QString::fromStdString(username_toadd + " : " + message_toadd), QString::fromStdString(group_toadd), GroupB); }, Qt::QueuedConnection);
-    }
-
-    void ChattingWindow::addGrouptoScreen(const QString group_name) {
+    QPushButton* ChattingWindow::addGrouptoScreen(const QString group_name) {
         QPushButton* group = createAndStyleButton(group_name);
 
-        {
-            LockGuard guard(m_generalSemaphore);
-            m_Groups.insert(std::make_pair(group_name, group));
-        }
+        //{
+        //    LockGuard guard(m_generalSemaphore);
+        //    m_Groups.insert(std::make_pair(group_name, group));
+        //}
 
         if (m_userOrGroup == UserB) {
             group->hide();
@@ -201,5 +177,6 @@ namespace SignalSync {
 
         m_ui->userLayout->addWidget(group, 0, Qt::AlignCenter | Qt::AlignTop);
         connect(group, &QPushButton::clicked, this, &ChattingWindow::onGroupClick);
+        return group;
     }
 }

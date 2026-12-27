@@ -22,7 +22,7 @@ namespace SignalSync {
 			if (m_messages.find(t_username) == m_messages.end()) {
 				m_messages[t_username] = new UserMessage(t_username);
 			}
-			m_messages[t_username]->addMessage((std::make_pair(curr_or_user, t_message.toStdString())));
+			m_messages[t_username]->addMessage((std::make_pair(curr_or_user, t_message)));
 		};
 
 		void setName(QString t_name) { m_groupName = t_name; }

@@ -55,7 +55,7 @@ namespace SignalSync {
 		LockGuard guard(m_groupsLock);
 		QString converted_group = QString::fromStdString(group);
 		if ((m_groups).find(converted_group) == (m_groups).end()) {
-			m_users.insert(std::make_pair(converted_group, group_button));
+			m_groups.insert(std::make_pair(converted_group, group_button));
 		}
 	}
 
@@ -64,6 +64,7 @@ namespace SignalSync {
 		if ((m_userFiles).find(file_button) == (m_userFiles).end()) {
 			m_userFiles.emplace(file_button, FileUser(filename, username));
 		}
+		m_userToFiles[QString::fromStdString(username)].push_back(file_button);
 	}
 
 	void DataStructures::addGroupFile(const std::string& filename, const std::string& username, const std::string& group, QPushButton* file_button) {
@@ -71,6 +72,7 @@ namespace SignalSync {
 		if ((m_groupFiles).find(file_button) == (m_groupFiles).end()) {
 			m_groupFiles.emplace(file_button, FileGroup(filename, username, group));
 		}
+		m_groupToFiles[QString::fromStdString(group)].push_back(file_button);
 	}
 
 	void DataStructures::initEncryptMap() {
@@ -155,6 +157,36 @@ namespace SignalSync {
 		else {
 			return m_groups[group_name];
 		}
+	}
+
+	bool DataStructures::removeUser(QString username) {
+		LockGuard guard1(m_usersLock);
+		LockGuard guard2(m_userMessagesLock);
+		LockGuard guard3(m_userFileLock);
+		if (m_users.find(username) == m_users.end()) {
+			return false;
+		}
+		m_users.erase(username);
+		m_userMessages.erase(username);
+		for (auto& key : m_userToFiles[username]) {
+			m_userFiles.erase(key);
+		}
+		return true;
+	}
+
+	bool DataStructures::removeGroup(QString group_name) {
+		LockGuard guard1(m_groupsLock);
+		LockGuard guard2(m_groupMessagesLock);
+		LockGuard guard3(m_groupFileLock);
+		if (m_groups.find(group_name) == m_groups.end()) {
+			return false;
+		}
+		m_groups.erase(group_name);
+		m_userMessages.erase(group_name);
+		for (auto& key : m_groupToFiles[group_name]) {
+			m_groupFiles.erase(key);
+		}
+		return true;
 	}
 
 	void DataStructures::encrypt(QString& message) {

@@ -38,16 +38,20 @@ namespace SignalSync {
 		std::optional<FileGroup*> getGroupFile(QPushButton* file_button);
 		std::optional<QPushButton*> getUserButton(QString username);
 		std::optional<QPushButton*> getGroupButton(QString group_name);
+		bool removeUser(QString username);
+		bool removeGroup(QString group_name);
 		void encrypt(QString& message);
 		QString decrypt(const std::string& message);
 	private:
 		std::unordered_map<QString, UniquePtr<UserMessage>> m_userMessages;
 		std::unordered_map<QString, UniquePtr<GroupMessage>> m_groupMessages;
-		std::unordered_map <QPushButton*, FileUser> m_userFiles;
-		std::unordered_map <QPushButton*, FileGroup> m_groupFiles;
+		std::unordered_map<QPushButton*, FileUser> m_userFiles;
+		std::unordered_map<QPushButton*, FileGroup> m_groupFiles;
 		std::unordered_map<QString, QPushButton*> m_users;
 		std::unordered_map<QString, QPushButton*> m_groups;
 		std::unordered_map<QChar, QChar> m_encryptMap;
+		std::unordered_map<QString, std::vector<QPushButton*>> m_userToFiles;
+		std::unordered_map<QString, std::vector<QPushButton*>> m_groupToFiles;
 		std::binary_semaphore m_userMessagesLock;
 		std::binary_semaphore m_groupMessagesLock;
 		std::binary_semaphore m_groupsLock;

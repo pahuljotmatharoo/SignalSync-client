@@ -99,15 +99,12 @@ namespace SignalSync {
         void networkUserChats();
         void networkReadChat();
         void processChatLogs(std::vector<ChatLog> chat_logs);
-        void addMessage(std::string username_toadd, std::string message_toadd, std::string overall_sender = "");
-        void addMessage_group(std::string message_toadd, const std::string username_toadd, const std::string group_toadd);
         void sendMessageToScreenRecv(const QString& message, const QString& user, bool type);
         void sendMessageToScreenSend(const QString& message);
-        void sendUserToScreen(const QString username);
-        void addUser(const std::string& username);
-        void removeUserfromScreen(const QString& user);
+        QPushButton* sendUserToScreen(const QString username);
+        void removeUserfromScreen(QPushButton* btn);
         void addGroup(const std::string group);
-        void addGrouptoScreen(const QString group_name);
+        QPushButton* addGrouptoScreen(const QString group_name);
         void removeAllChatItemsFromScreen();
         void initEncryptMap();
         void initUI();
@@ -133,6 +130,7 @@ namespace SignalSync {
         void createIfGroupMissing(const QString& group_name);
         void addWidgetToLayout(QWidget* widget, Qt::Alignment alignment);
         QString findNewGroupName();
+        void executeGroupCreation(const QString& group_name);
         void initStyles();
         void initButtons();
         void initLayout();

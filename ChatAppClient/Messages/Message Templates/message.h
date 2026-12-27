@@ -1,4 +1,5 @@
 ﻿// messagewidget.h
+#pragma once
 #include <QWidget>
 
 namespace Ui {
