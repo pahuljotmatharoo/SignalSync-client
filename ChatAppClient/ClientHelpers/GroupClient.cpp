@@ -56,10 +56,10 @@ namespace SignalSync {
     }
 
     QString ChattingWindow::findNewGroupName() {
-        size_t curr_map_size = m_Groups.size();
+        size_t curr_map_size = m_data.getNumOfGroups();
         QString group_name = QString("Group %1").arg(++curr_map_size);
 
-        while (m_Groups.find(group_name) != m_Groups.end()) {
+        while (m_data.getGroupButton(group_name) != std::nullopt) {
             group_name = QString("Group %1").arg(++curr_map_size);
         }
 
@@ -73,10 +73,9 @@ namespace SignalSync {
 
         connect(button, &QPushButton::clicked, this, &ChattingWindow::onGroupClick);
 
-        {
-            LockGuard guard(m_generalSemaphore);
-            m_groupMessages.insert(std::make_pair(name, UniquePtr<GroupMessage>(GroupMessage(name))));
-        }
+        m_data.addGroup(name.toStdString(), button);
+
+        m_ui->userLayout->addWidget(button, 0, Qt::AlignCenter | Qt::AlignTop);
 
         if (m_network.sendGroupName(name.toStdString()) == std::nullopt) {
             ChatAppClient::sendError("Cannot add group successfully");
@@ -89,16 +88,22 @@ namespace SignalSync {
 
         m_ui->currUsers_label->setText("Current Groups");
 
-        userOrGroupSelect(m_Users, m_Groups, m_lastPressedUser);
+        hideUsers();
+        showGroups();
+
+        if (m_lastPressedUser) {
+            m_lastPressedUser->setStyleSheet(m_defaultButtonStylesheet);
+            m_lastPressedUser = nullptr;
+        }
     }
 
-
+        
     void ChattingWindow::onGroupClick() {
         QPushButton* clicked_button = qobject_cast<QPushButton*>(sender());
 
-        if (m_lastPressedGroup == clicked_button) {
-            return;
-        }
+        //if (m_lastPressedGroup == clicked_button) {
+        //    return;
+        //}
 
         if (m_lastPressedGroup) {
             m_lastPressedGroup->setStyleSheet(m_defaultButtonStylesheet);
@@ -137,30 +142,13 @@ namespace SignalSync {
     }
 
     void ChattingWindow::notificationPassGroup(const QString& group_from) {
-        {
-            LockGuard guard(m_generalSemaphore);
-            if (m_Groups.find(group_from) == m_Groups.end() || m_lastPressedGroup == m_Groups[group_from]) {
-                return;
-            }
-        }
-        QMetaObject::invokeMethod(this, [=] { this->notificationGroup(group_from); }, Qt::QueuedConnection);
+        auto group = m_data.getGroupButton(group_from);
+        if (!group) { return; }
+        QMetaObject::invokeMethod(this, [=] { this->notificationGroup(group.value()); }, Qt::QueuedConnection);
     }
 
-    void ChattingWindow::notificationGroup(const QString& group_from) {
-        LockGuard guard(m_generalSemaphore);
-        m_Groups[group_from]->setStyleSheet(m_recvNotificationStylesheet);
-    }
-
-    void ChattingWindow::addGroup(const std::string group_name_s) {
-
-        QString group_name = QString::fromStdString(group_name_s);
-
-        {
-            LockGuard guard(m_generalSemaphore);
-            m_groupMessages.insert(std::make_pair(group_name, UniquePtr<GroupMessage>(GroupMessage(group_name))));
-        }
-
-        QMetaObject::invokeMethod(this, [=] { this->addGrouptoScreen(group_name); }, Qt::QueuedConnection);
+    void ChattingWindow::notificationGroup(QPushButton* group_button) {
+        group_button->setStyleSheet(m_recvNotificationStylesheet);
     }
 
     QPushButton* ChattingWindow::addGrouptoScreen(const QString group_name) {

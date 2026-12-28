@@ -159,6 +159,28 @@ namespace SignalSync {
 		}
 	}
 
+	std::vector<QPushButton*> DataStructures::getListUsers() {
+		std::vector<QPushButton*> list_users(m_users.size());
+		for (std::size_t i = 0; auto& [name, btn] : m_users) {
+			list_users[i] = btn;
+			i++;
+		}
+		return list_users;
+	}
+
+	std::vector<QPushButton*> DataStructures::getListGroups() {
+		std::vector<QPushButton*> list_group(m_groups.size());
+		for (std::size_t i = 0; auto& [name, btn] : m_groups) {
+			list_group[i] = btn;
+			i++;
+		}
+		return list_group;
+	}
+
+	std::size_t DataStructures::getNumOfGroups() {
+		return m_groups.size();
+	}
+
 	bool DataStructures::removeUser(QString username) {
 		LockGuard guard1(m_usersLock);
 		LockGuard guard2(m_userMessagesLock);

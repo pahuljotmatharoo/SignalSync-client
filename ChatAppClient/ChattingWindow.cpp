@@ -23,7 +23,7 @@
 namespace SignalSync {
     ChattingWindow::ChattingWindow(QString t_selfUsername, QWidget* parent) : QMainWindow(parent), m_lastPressedUser(nullptr), m_threadStop(false), m_thread(&ChattingWindow::networkThreadFunction, this),
         m_lastPressedGroup(nullptr), m_messageFont("Montserrat", 14), m_titleFont("Montserrat", 25),
-        m_fileDownloadDone(0), m_userOrGroup(UserB), m_buttonAddGroupFont("Montserrat", 8), m_buttonFont("Montserrat", 10), m_usernameToSend(""), m_groupSemaphore(1), m_generalSemaphore(1), m_queueSemaphore(0), 
+        m_fileDownloadDone(0), m_userOrGroup(UserB), m_buttonAddGroupFont("Montserrat", 8), m_buttonFont("Montserrat", 10), m_usernameToSend(""), m_queueSemaphore(0), 
         m_fileDownloadStart(0), m_http("localhost:8080"), m_threadPool(MAX_THREADS), m_ui(new ::Ui::ChattingWindow), m_data(t_selfUsername), m_selfUsername(t_selfUsername), READ_MSG("Ivzw Nvhhztv")
     {
         initUI();
@@ -111,6 +111,34 @@ namespace SignalSync {
     void ChattingWindow::initThreads() {
         for (std::thread& t : m_threadPool) {
             t = std::thread(&ChattingWindow::waitingThreadFunction, this);
+        }
+    }
+
+    void ChattingWindow::hideUsers() {
+        std::vector<QPushButton*> users = m_data.getListUsers();
+        for (QPushButton* btn : users) {
+            btn->hide();
+        }
+    }
+
+    void ChattingWindow::hideGroups() {
+        std::vector<QPushButton*> groups = m_data.getListGroups();
+        for (QPushButton* btn : groups) {
+            btn->hide();
+        }
+    }
+
+    void ChattingWindow::showUsers() {
+        std::vector<QPushButton*> users = m_data.getListUsers();
+        for (QPushButton* btn : users) {
+            btn->show();
+        }
+    }
+
+    void ChattingWindow::showGroups() {
+        std::vector<QPushButton*> groups = m_data.getListGroups();
+        for (QPushButton* btn : groups) {
+            btn->show();
         }
     }
 
@@ -301,7 +329,7 @@ namespace SignalSync {
     }
 
     std::pair<QPushButton*, QString> ChattingWindow::createAndStyleGroupButton() {
-        if (m_Groups.size() >= 10) {
+        if (m_data.getNumOfGroups() >= 10) {
             ChatAppClient::sendError("Already at a maximum number of Groups!");
             return { nullptr, "" };
         }
@@ -309,13 +337,6 @@ namespace SignalSync {
         QString group_name = findNewGroupName();
 
         QPushButton* group = createAndStyleButton(group_name);
-
-        {
-            LockGuard guard(m_generalSemaphore);
-            m_Groups.insert(std::make_pair(group_name, group));
-        }
-
-        m_ui->userLayout->addWidget(group, 0, Qt::AlignCenter | Qt::AlignTop);
 
         return { group, group_name };
     }
@@ -372,25 +393,6 @@ namespace SignalSync {
         }
     }
 
-    void ChattingWindow::userOrGroupSelect(std::unordered_map<QString, QPushButton*>& hide, std::unordered_map<QString, QPushButton*>& show, QPushButton*& lastPressedButton) const {
-        if (hide.size() > 0) {
-            for (auto& [name, button] : hide) {
-                button->hide();
-            }
-        }
-
-        if (show.size() > 0) {
-            for (auto& [name, button] : show) {
-                button->show();
-            }
-        }
-
-        if (lastPressedButton) {
-            lastPressedButton->setStyleSheet(m_defaultButtonStylesheet);
-            lastPressedButton = nullptr;
-        }
-    }
-
     void ChattingWindow::displayFileButtons(const QString& user_or_group_name) {
         for (auto& [button, file_user] : m_filesUsers) {
             if (QString::fromStdString(file_user.getUsername()) == user_or_group_name) { button->show(); }
@@ -408,21 +410,21 @@ namespace SignalSync {
             });
     }
 
-    void ChattingWindow::createIfGroupMissing(const QString& group_name) {
-        QPushButton* group_button = createAndStyleButton(group_name);
+    //void ChattingWindow::createIfGroupMissing(const QString& group_name) {
+    //    QPushButton* group_button = createAndStyleButton(group_name);
 
-        {
-            LockGuard guard(m_generalSemaphore);
-            m_Groups.insert(std::make_pair(group_name, group_button));
-        }
+    //    {
+    //        LockGuard guard(m_generalSemaphore);
+    //        m_Groups.insert(std::make_pair(group_name, group_button));
+    //    }
 
-        if (m_userOrGroup == UserB) {
-            group_button->hide();
-        }
+    //    if (m_userOrGroup == UserB) {
+    //        group_button->hide();
+    //    }
 
-        connect(group_button, &QPushButton::clicked, this, &ChattingWindow::onGroupClick);
-        m_ui->userLayout->addWidget(group_button, 0, Qt::AlignCenter | Qt::AlignTop);
-    }
+    //    connect(group_button, &QPushButton::clicked, this, &ChattingWindow::onGroupClick);
+    //    m_ui->userLayout->addWidget(group_button, 0, Qt::AlignCenter | Qt::AlignTop);
+    //}
 
     void ChattingWindow::on_sendButton_clicked() {
         QString messageCopy = m_messageToSend;
@@ -478,11 +480,9 @@ namespace SignalSync {
                 return;
             }
 
-            {
-                LockGuard guard(m_generalSemaphore);
                 // m_groupMessages[m_groupToSend]->addMessage(m_selfUsername, CURR_USER, m_selfUsername + " : " + m_messageToSend);
-                m_data.addGroupMessage(m_selfUsername.toStdString() + " : " + m_messageToSend.toStdString(), m_selfUsername.toStdString(), m_groupToSend.toStdString());
-            }
+            m_data.addGroupMessage(m_selfUsername.toStdString() + " : " + m_messageToSend.toStdString(), m_selfUsername.toStdString(), m_groupToSend.toStdString());
+            
 
             if (m_network.sendMsg(message_to_sendStd, group_to_sendStd, NetworkRequest::ROOM_MSG) == std::nullopt) {
                 ChatAppClient::sendError("Connection Lost! Please reconnect!");

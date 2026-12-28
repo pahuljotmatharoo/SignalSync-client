@@ -82,7 +82,13 @@ namespace SignalSync {
 
         m_ui->currUsers_label->setText("Current Users");
 
-        userOrGroupSelect(m_Groups, m_Users, m_lastPressedGroup);
+        hideGroups();
+        showUsers();
+
+        if (m_lastPressedGroup) {
+            m_lastPressedGroup->setStyleSheet(m_defaultButtonStylesheet);
+            m_lastPressedGroup = nullptr;
+        }
     }
 
     void ChattingWindow::onUserClick() {
@@ -115,19 +121,18 @@ namespace SignalSync {
     }
 
     void ChattingWindow::notificationPassUser(const QString user_from) {
-        LockGuard guard(m_generalSemaphore);
-        if (m_Users.find(user_from) == m_Users.end()) {
-            return;
-        } else if (m_lastPressedUser == m_Users[user_from]) {
+        auto user = m_data.getUserButton(user_from);
+        if (!user) { return; }
+        else if (m_lastPressedGroup == user.value()) {
             m_network.sendRead(user_from.toStdString());
-        } else {
-            QMetaObject::invokeMethod(this, [=] { this->notificationUser(user_from); }, Qt::QueuedConnection);
+        }
+        else {
+            QMetaObject::invokeMethod(this, [=] { this->notificationUser(user.value()); }, Qt::QueuedConnection);
         }
     }
 
-    void ChattingWindow::notificationUser(const QString& user_from) {
-        LockGuard guard(m_generalSemaphore);
-        m_Users[user_from]->setStyleSheet(m_recvNotificationStylesheet);
+    void ChattingWindow::notificationUser(QPushButton* user_btn) {
+        user_btn->setStyleSheet(m_recvNotificationStylesheet);
     }
 
     void ChattingWindow::removeUserfromScreen(QPushButton* btn) {

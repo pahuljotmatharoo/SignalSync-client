@@ -28,6 +28,8 @@ namespace Ui { class ChattingWindow; }
 
 // Lets split up where our data is actually being stored...
 
+// Pull encrypt into a seperate class
+
 namespace SignalSync {
     constexpr bool OTHER_USER = true;
     constexpr bool CURR_USER = false;
@@ -58,10 +60,6 @@ namespace SignalSync {
         QFont m_titleFont;
         QFont m_buttonAddGroupFont;
         QFont m_buttonFont;
-        std::unordered_map<QString, UniquePtr<UserMessage>> m_messages;
-        std::unordered_map<QString, UniquePtr<GroupMessage>> m_groupMessages;
-        std::unordered_map<QString, QPushButton*> m_Users;
-        std::unordered_map<QString, QPushButton*> m_Groups;
         std::unordered_map<QChar, QChar> m_encryptMap;
         std::unordered_map <QPushButton*, FileUser> m_filesUsers;
         std::unordered_map <QPushButton*, FileGroup> m_filesGroup;
@@ -72,8 +70,6 @@ namespace SignalSync {
         std::mutex m_queueMutex;
         std::binary_semaphore m_fileDownloadStart;
         std::binary_semaphore m_fileDownloadDone;
-        std::binary_semaphore m_groupSemaphore;
-        std::binary_semaphore m_generalSemaphore;
         std::counting_semaphore<INT_MAX> m_queueSemaphore;
         std::atomic<bool> m_threadStop;
         File m_downloaded;
@@ -103,7 +99,6 @@ namespace SignalSync {
         void sendMessageToScreenSend(const QString& message);
         QPushButton* sendUserToScreen(const QString username);
         void removeUserfromScreen(QPushButton* btn);
-        void addGroup(const std::string group);
         QPushButton* addGrouptoScreen(const QString group_name);
         void removeAllChatItemsFromScreen();
         void initEncryptMap();
@@ -113,7 +108,6 @@ namespace SignalSync {
         std::pair<QPushButton*, QString> createAndStyleGroupButton();
         QPushButton* createAndStyleButton(const QString& name);
         QPushButton* createAndStyleFileButton(const std::string& fileName);
-        void userOrGroupSelect(std::unordered_map<QString, QPushButton*>& hide, std::unordered_map<QString, QPushButton*>& show, QPushButton*& lastPressedButton) const;
         void addFileButtonToScreenUser(const std::string fileName, const std::string username);
         void addFileButtonToScreenGroup(const std::string filename, const std::string username, const std::string groupname);
         void downloadUserFile();
@@ -125,9 +119,9 @@ namespace SignalSync {
         void displayMessages(UserMessage& t_messages, const QString& user_or_group_name, bool user_or_group);
         void notificationPassUser(const QString user_from);
         void notificationPassGroup(const QString& user_from);
-        void notificationUser(const QString& user_from);
-        void notificationGroup(const QString& group_from);
-        void createIfGroupMissing(const QString& group_name);
+        void notificationUser(QPushButton* user_btn);
+        void notificationGroup(QPushButton* group_button);
+        // void createIfGroupMissing(const QString& group_name);
         void addWidgetToLayout(QWidget* widget, Qt::Alignment alignment);
         QString findNewGroupName();
         void executeGroupCreation(const QString& group_name);
@@ -139,6 +133,10 @@ namespace SignalSync {
         void dequeue();
         void waitingThreadFunction();
         void initThreads();
+        void hideUsers();
+        void hideGroups();
+        void showUsers();
+        void showGroups();
         QString decrypt(const std::string message);
     private slots:
         void on_sendButton_clicked();

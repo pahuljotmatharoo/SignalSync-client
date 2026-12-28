@@ -15,8 +15,6 @@
 
 // Lets have one thread soleley focused on updating UI every some milliseconds....
 
-// Have encrypt and decrypt in 2 diff places.............
-
 namespace SignalSync {
 	constexpr bool FOREIGN_USER = true;
 	constexpr bool CURRENT_USER = false;
@@ -38,6 +36,9 @@ namespace SignalSync {
 		std::optional<FileGroup*> getGroupFile(QPushButton* file_button);
 		std::optional<QPushButton*> getUserButton(QString username);
 		std::optional<QPushButton*> getGroupButton(QString group_name);
+		std::vector<QPushButton*> getListUsers();
+		std::vector<QPushButton*> getListGroups();
+		std::size_t getNumOfGroups();
 		bool removeUser(QString username);
 		bool removeGroup(QString group_name);
 		void encrypt(QString& message);
