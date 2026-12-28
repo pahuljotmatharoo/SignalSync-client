@@ -101,10 +101,6 @@ namespace SignalSync {
     void ChattingWindow::onGroupClick() {
         QPushButton* clicked_button = qobject_cast<QPushButton*>(sender());
 
-        //if (m_lastPressedGroup == clicked_button) {
-        //    return;
-        //}
-
         if (m_lastPressedGroup) {
             m_lastPressedGroup->setStyleSheet(m_defaultButtonStylesheet);
         }
@@ -123,14 +119,13 @@ namespace SignalSync {
     }
 
     void ChattingWindow::displayGroupMessages(const QString& t_group_name) {
-        //GroupMessage& group_messages = *m_groupMessages[t_group_name];
-
         auto group_messages = m_data.getGroupMessage(t_group_name);
+
         if (!group_messages) {
             return;
         }
 
-        auto vec_m = group_messages.value()->getMessages();
+        auto& vec_m = group_messages.value()->getMessages();
 
         for (auto& [group_name, message] : vec_m) {
             displayMessages(*message, t_group_name, GroupB);
@@ -153,11 +148,6 @@ namespace SignalSync {
 
     QPushButton* ChattingWindow::addGrouptoScreen(const QString group_name) {
         QPushButton* group = createAndStyleButton(group_name);
-
-        //{
-        //    LockGuard guard(m_generalSemaphore);
-        //    m_Groups.insert(std::make_pair(group_name, group));
-        //}
 
         if (m_userOrGroup == UserB) {
             group->hide();

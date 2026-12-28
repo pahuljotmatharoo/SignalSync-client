@@ -192,7 +192,6 @@ namespace SignalSync {
             for (auto& [name, message_list] : map) {
                 for (const auto& message : message_list) {
                     m_data.addMessage(name, message.getMessage(), message.getUsername());
-                    // addMessage(name, message.getMessage(), message.getUsername());
                 }
             }
         }
@@ -210,7 +209,6 @@ namespace SignalSync {
 
     void ChattingWindow::networkMessageRecv() {
         RecvUserMessage recv_msg = m_network.recvUserMessage();
-        //recv_msg
         enqueue([=]()->void {
             m_data.addMessage(recv_msg.getUsername(), recv_msg.getMessage()); 
             });
@@ -375,7 +373,6 @@ namespace SignalSync {
                         if (m_network.sendFile(&content, m_usernameToSend.toStdString(), fileName.toStdString(), NetworkRequest::FILE_USER) == std::nullopt) {
                             ChatAppClient::sendError("Cannot send file successfully");
                             file.close();
-                            //processFileRecvUser()
                             return;
                         }
                     }
@@ -383,7 +380,6 @@ namespace SignalSync {
                         if (m_network.sendFile(&content, m_groupToSend.toStdString(), fileName.toStdString(), NetworkRequest::FILE_GROUP) == std::nullopt) {
                             ChatAppClient::sendError("Cannot send file successfully");
                             file.close();
-                            //processFileRecvGroup()
                             return;
                         }
                     }
@@ -410,22 +406,6 @@ namespace SignalSync {
             });
     }
 
-    //void ChattingWindow::createIfGroupMissing(const QString& group_name) {
-    //    QPushButton* group_button = createAndStyleButton(group_name);
-
-    //    {
-    //        LockGuard guard(m_generalSemaphore);
-    //        m_Groups.insert(std::make_pair(group_name, group_button));
-    //    }
-
-    //    if (m_userOrGroup == UserB) {
-    //        group_button->hide();
-    //    }
-
-    //    connect(group_button, &QPushButton::clicked, this, &ChattingWindow::onGroupClick);
-    //    m_ui->userLayout->addWidget(group_button, 0, Qt::AlignCenter | Qt::AlignTop);
-    //}
-
     void ChattingWindow::on_sendButton_clicked() {
         QString messageCopy = m_messageToSend;
         encrypt(messageCopy);
@@ -449,14 +429,7 @@ namespace SignalSync {
                 return;
             }
 
-            // {
-                //LockGuard guard(m_generalSemaphore);
-                //if ((m_messages).find(m_usernameToSend) == m_messages.end()) {
-                //    m_messages.emplace(m_usernameToSend, UniquePtr<UserMessage>(UserMessage(QString::fromStdString(username_to_sendStd))));
-                //}
-                // m_messages[m_usernameToSend]->addMessage(std::make_pair(CURR_USER, m_messageToSend));
-                m_data.addMessage(m_usernameToSend.toStdString(), m_messageToSend.toStdString(), m_selfUsername.toStdString());
-            // }
+            m_data.addMessage(m_usernameToSend.toStdString(), m_messageToSend.toStdString(), m_selfUsername.toStdString());
 
             if (m_network.sendMsg(message_to_sendStd, username_to_sendStd, NetworkRequest::USER_MSG) == std::nullopt) {
                 ChatAppClient::sendError("Connection Lost! Please reconnect!");

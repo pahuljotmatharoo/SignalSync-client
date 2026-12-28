@@ -21,7 +21,7 @@
 #include "./Assets/HttpRequest.h"
 #include "./Assets/UnqiuePtr.h"
 #include "./Assets/FileGroup.h"
-#include "DataStructures.h"
+#include "./Messages/DataStructures.h"
 namespace Ui { class ChattingWindow; }
 
 // UI Methods: all display methods
@@ -121,7 +121,6 @@ namespace SignalSync {
         void notificationPassGroup(const QString& user_from);
         void notificationUser(QPushButton* user_btn);
         void notificationGroup(QPushButton* group_button);
-        // void createIfGroupMissing(const QString& group_name);
         void addWidgetToLayout(QWidget* widget, Qt::Alignment alignment);
         QString findNewGroupName();
         void executeGroupCreation(const QString& group_name);

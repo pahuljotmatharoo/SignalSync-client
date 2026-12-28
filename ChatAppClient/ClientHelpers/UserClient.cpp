@@ -141,25 +141,11 @@ namespace SignalSync {
             removeAllChatItemsFromScreen();
             m_ui->username_label->setText("Select a User to talk to!");
         }
+
         m_ui->userLayout->removeWidget(btn);
         btn->hide();
         btn->deleteLater();
         btn = nullptr;
-
-        //LockGuard guard(m_generalSemaphore);
-        //if ((m_Users)[user]) {
-        //    if (m_lastPressedUser == (m_Users)[user]) {
-        //        m_lastPressedUser = nullptr;
-        //        removeAllChatItemsFromScreen();
-        //        m_ui->username_label->setText("Select a User to talk to!");
-        //    }
-        //    m_ui->userLayout->removeWidget((m_Users)[user]);
-        //    (m_Users)[user]->hide();
-        //    (m_Users)[user]->deleteLater();
-        //    (m_Users)[user] = nullptr;
-        //    m_Users.erase(user);
-        //    m_messages.erase(user);
-        //}
     }
 
     QPushButton* ChattingWindow::sendUserToScreen(const QString username) {

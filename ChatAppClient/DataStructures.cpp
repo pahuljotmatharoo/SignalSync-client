@@ -1,4 +1,4 @@
-#include "DataStructures.h"
+#include "./Messages/DataStructures.h"
 
 namespace SignalSync {
 
@@ -30,14 +30,6 @@ namespace SignalSync {
 			if (m_groupMessages.find(converted_group) == m_groupMessages.end()) {
 				m_groupMessages.insert(std::make_pair(converted_group, UniquePtr<GroupMessage>(GroupMessage(converted_group))));
 			}
-
-			// this is in the case where the group is not found
-
-			//if (m_groups.find(converted_group) == m_groups.end()) {
-			//	QPushButton* group_button = createAndStyleButton(converted_group);
-			//	LockGuard guard(m_groupsLock);
-			//	m_groups.insert(std::make_pair(converted_group, group_button));
-			//}
 
 			m_groupMessages[converted_group]->addMessage(converted_username, FOREIGN_USER, converted_username + ":" + message_decrypted);
 		}
