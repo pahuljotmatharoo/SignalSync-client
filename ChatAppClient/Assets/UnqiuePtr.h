@@ -12,12 +12,6 @@ namespace SignalSync {
 	public:
 		UniquePtr() : m_ptr(new T) {}
 		UniquePtr(T m_value) {
-			//if constexpr (std::is_same_v<T, UserMessage> || std::is_same_v<T, GroupMessage>) {
-			//	m_ptr = new T(m_value.getName());
-			//}
-			//else {
-			//	m_ptr = new T(m_value.getUserFrom(), m_value.getData(), m_value.getSize());
-			//}
 			m_ptr = new T(m_value.getName());
 		}
 
