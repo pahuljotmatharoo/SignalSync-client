@@ -27,6 +27,8 @@ namespace Ui { class ChattingWindow; }
 
 // UI Methods: all display methods
 
+// Sort data based on time!
+
 namespace SignalSync {
     constexpr bool OTHER_USER = true;
     constexpr bool CURR_USER = false;

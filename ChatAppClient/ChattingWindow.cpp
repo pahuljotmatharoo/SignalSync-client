@@ -210,8 +210,9 @@ namespace SignalSync {
         RecvUserMessage recv_msg = m_network.recvUserMessage();
         enqueue([=]()->void {
             m_data.addMessage(recv_msg.getUsername(), recv_msg.getMessage()); 
+            notificationPassUser(QString::fromStdString(recv_msg.getUsername()));
+            QMetaObject::invokeMethod(this, [=] { this->sendMessageToScreenRecv(Encrypt::decrypt(recv_msg.getMessage()), QString::fromStdString(recv_msg.getUsername()), UserB); }, Qt::QueuedConnection);
             });
-        notificationPassUser(QString::fromStdString(recv_msg.getUsername()));
     }
 
     void SignalSync::ChattingWindow::networkUserExit() {
@@ -222,10 +223,10 @@ namespace SignalSync {
         QString converted_username = QString::fromStdString(username);
         auto user_button = m_data.getUserButton(converted_username);
         if (!user_button) { return; }
-        QMetaObject::invokeMethod(this, [=] {
-            this->m_data.removeUser(converted_username);
-            this->removeUserfromScreen(user_button.value());
-            }, Qt::QueuedConnection);
+        enqueue([=]()->void {
+            m_data.removeUser(converted_username);
+            QMetaObject::invokeMethod(this, [=] {this->removeUserfromScreen(user_button.value()); }, Qt::QueuedConnection);
+            });
     }
 
     void SignalSync::ChattingWindow::networkRoomCreateRecv() {
@@ -240,7 +241,8 @@ namespace SignalSync {
         RecvGroupMessage group_message = m_network.recvGroupMessage();
         enqueue([=]()->void {
             m_data.addGroupMessage(group_message.getMessage(), group_message.getUsername(), group_message.getGroupName()); 
-            QMetaObject::invokeMethod(this, [=] { this->sendMessageToScreenRecv(QString::fromStdString(group_message.getMessage() + " : " + group_message.getUsername()), QString::fromStdString(group_message.getGroupName()), GroupB); }, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(this, [=] { this->sendMessageToScreenRecv(QString::fromStdString(group_message.getUsername()) + " : " + QString::fromStdString(Encrypt::decrypt(group_message.getMessage()).toStdString()),
+                                                                                 QString::fromStdString(group_message.getGroupName()), GroupB); }, Qt::QueuedConnection);
         });
         notificationPassGroup(QString::fromStdString(group_message.getGroupName()));
     }
