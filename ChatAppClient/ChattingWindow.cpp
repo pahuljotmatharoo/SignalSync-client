@@ -27,7 +27,6 @@ namespace SignalSync {
         m_fileDownloadStart(0), m_http("localhost:8080"), m_threadPool(MAX_THREADS), m_ui(new ::Ui::ChattingWindow), m_data(t_selfUsername), m_selfUsername(t_selfUsername), READ_MSG("Ivzw Nvhhztv")
     {
         initUI();
-        initEncryptMap();
         initThreads();
     }
 
@@ -261,13 +260,29 @@ namespace SignalSync {
     void ChattingWindow::networkFileRecv() {
         auto recv_file = m_network.recvFile();
         auto& [user, filename] = recv_file;
-        QMetaObject::invokeMethod(this, [=] { this->addFileButtonToScreenUser(filename, user); }, Qt::QueuedConnection);
+        enqueue([=]()->void {
+            QPushButton* result = nullptr;
+
+            QMetaObject::invokeMethod(this, [this, &result, user, filename] {
+                result = addFileButtonToScreenUser(filename, user);
+                }, Qt::BlockingQueuedConnection);
+
+            m_data.addUserFile(filename, user, result);
+            });
     }
 
     void ChattingWindow::networkFileGroupRecv() {
         auto recv_file = m_network.recvFileGroup();
         auto& [user, filename, group_name] = recv_file;
-        QMetaObject::invokeMethod(this, [=] { this->addFileButtonToScreenGroup(filename, user, group_name); }, Qt::QueuedConnection);
+        enqueue([=]()->void {
+            QPushButton* result = nullptr;
+
+            QMetaObject::invokeMethod(this, [this, &result, user, filename, group_name] {
+                result = addFileButtonToScreenGroup(filename, user, group_name);
+                }, Qt::BlockingQueuedConnection);
+
+            m_data.addGroupFile(filename, user, group_name, result);
+            });
     }
 
     void ChattingWindow::networkUserListRecv() {
@@ -389,12 +404,6 @@ namespace SignalSync {
         }
     }
 
-    void ChattingWindow::displayFileButtons(const QString& user_or_group_name) {
-        for (auto& [button, file_user] : m_filesUsers) {
-            if (QString::fromStdString(file_user.getUsername()) == user_or_group_name) { button->show(); }
-        }
-    }
-
     void ChattingWindow::addWidgetToLayout(QWidget* widget, Qt::Alignment alignment) {
         m_ui->chatLayout->addWidget(widget, 0, alignment);
 
@@ -408,7 +417,7 @@ namespace SignalSync {
 
     void ChattingWindow::on_sendButton_clicked() {
         QString messageCopy = m_messageToSend;
-        encrypt(messageCopy);
+        Encrypt::encrypt(messageCopy);
         if (m_userOrGroup == UserB) {
             std::string username_to_sendStd = m_usernameToSend.toStdString();
 
@@ -504,48 +513,6 @@ namespace SignalSync {
         }
     }
 
-    void ChattingWindow::initEncryptMap() {
-        QString uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        QString lowercase = "abcdefghijklmnopqrstuvwxyz";
-        QString digits = "0123456789";
-        QString symbols = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
-
-        // Uppercase mapping (A <-> Z, B <-> Y, etc.)
-        for (int i = 0; i < 26; i++) {
-            (m_encryptMap)[uppercase[i]] = uppercase[25 - i];
-        }
-
-        // Lowercase mapping (a <-> z, b <-> y, etc.)
-        for (int i = 0; i < 26; i++) {
-            (m_encryptMap)[lowercase[i]] = lowercase[25 - i];
-        }
-
-        // Digit mapping (0 <-> 9, 1 <-> 8, etc.)
-        for (int i = 0; i < 10; i++) {
-            (m_encryptMap)[digits[i]] = digits[9 - i];
-        }
-
-        // Symbol mapping (reverse order)
-        int symLen = symbols.length();
-        for (int i = 0; i < symLen; i++) {
-            (m_encryptMap)[symbols[i]] = symbols[symLen - 1 - i];
-        }
-    }
-
-    void ChattingWindow::encrypt(QString& message) {
-        for (auto i = 0; i < message.length(); i++) {
-            if (message[i] == ' ') {
-                continue;
-            }
-            message[i] = (m_encryptMap)[message[i]];
-        }
-    }
-
-    QString ChattingWindow::decrypt(const std::string message) {
-        QString message_r = QString::fromStdString(message);
-        encrypt(message_r);
-        return message_r;
-    }
 
     void ChattingWindow::initStyles() {
         m_defaultButtonStylesheet =

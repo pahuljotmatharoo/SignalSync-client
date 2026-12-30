@@ -3,7 +3,7 @@
 namespace SignalSync {
 
 	void DataStructures::addMessage(const std::string& username, const std::string& message, std::string overall_sender) {
-		QString message_decrypted = decrypt(message);
+		QString message_decrypted = Encrypt::decrypt(message);
 
 		{
 			LockGuard guard(m_userMessagesLock);
@@ -21,7 +21,7 @@ namespace SignalSync {
 	}
 
 	void DataStructures::addGroupMessage(const std::string& message, const std::string& username, const std::string& group) {
-		QString message_decrypted = decrypt(message);
+		QString message_decrypted = Encrypt::decrypt(message);
 
 		{
 			LockGuard guard(m_groupMessagesLock);
@@ -65,30 +65,6 @@ namespace SignalSync {
 			m_groupFiles.emplace(file_button, FileGroup(filename, username, group));
 		}
 		m_groupToFiles[QString::fromStdString(group)].push_back(file_button);
-	}
-
-	void DataStructures::initEncryptMap() {
-		QString uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-		QString lowercase = "abcdefghijklmnopqrstuvwxyz";
-		QString digits = "0123456789";
-		QString symbols = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
-
-		for (int i = 0; i < 26; i++) {
-			(m_encryptMap)[uppercase[i]] = uppercase[25 - i];
-		}
-
-		for (int i = 0; i < 26; i++) {
-			(m_encryptMap)[lowercase[i]] = lowercase[25 - i];
-		}
-
-		for (int i = 0; i < 10; i++) {
-			(m_encryptMap)[digits[i]] = digits[9 - i];
-		}
-
-		int symLen = symbols.length();
-		for (int i = 0; i < symLen; i++) {
-			(m_encryptMap)[symbols[i]] = symbols[symLen - 1 - i];
-		}
 	}
 
 	std::optional<UserMessage*> DataStructures::getUserMessage(QString username) {
@@ -160,6 +136,10 @@ namespace SignalSync {
 		return list_users;
 	}
 
+	std::vector<QPushButton*> DataStructures::getListGroupFiles(const QString& group) {
+		return m_groupToFiles[group];
+	}
+
 	std::vector<QPushButton*> DataStructures::getListGroups() {
 		std::vector<QPushButton*> list_group(m_groups.size());
 		for (std::size_t i = 0; auto& [name, btn] : m_groups) {
@@ -167,6 +147,10 @@ namespace SignalSync {
 			i++;
 		}
 		return list_group;
+	}
+
+	std::vector<QPushButton*> DataStructures::getListUserFiles(const QString& user) {
+		return m_userToFiles[user];
 	}
 
 	std::size_t DataStructures::getNumOfGroups() {
@@ -201,21 +185,5 @@ namespace SignalSync {
 			m_groupFiles.erase(key);
 		}
 		return true;
-	}
-
-	void DataStructures::encrypt(QString& message) {
-		for (qsizetype i = 0; i < message.length(); i++) {
-			if (message[i] == ' ') {
-				continue;
-			}
-
-			message[i] = m_encryptMap[message[i]];
-		}
-	}
-
-	QString DataStructures::decrypt(const std::string& message) {
-		QString message_r = QString::fromStdString(message);
-		encrypt(message_r);
-		return message_r;
 	}
 }

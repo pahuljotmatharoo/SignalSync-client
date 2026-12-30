@@ -20,12 +20,11 @@ namespace SignalSync {
 
         QPushButton* btn = qobject_cast<QPushButton*>(sender());
 
-        std::string filename = btn->text().toStdString();
-        const std::string& group_name = m_filesGroup[btn].getGroupName();
+        auto file = m_data.getGroupFile(btn);
 
-        m_network.startDownloadFile(filename, group_name, NetworkRequest::FILE_DOWNLOAD_GROUP);
+        m_network.startDownloadFile(file.value()->getFilename(), file.value()->getGroupName(), NetworkRequest::FILE_DOWNLOAD_GROUP);
 
-        m_groupFileDownloaded = group_name;
+        m_groupFileDownloaded = file.value()->getGroupName();
 
         // Pretty much using Producer-Consumer pattern
         m_fileDownloadStart.release();
@@ -39,20 +38,20 @@ namespace SignalSync {
         }
     }
 
-    void ChattingWindow::addFileButtonToScreenGroup(const std::string filename, const std::string username, const std::string groupname) {
+    QPushButton* ChattingWindow::addFileButtonToScreenGroup(const std::string filename, const std::string username, const std::string groupname) {
         QPushButton* file_button = createAndStyleFileButton(filename);
 
         if (m_lastPressedGroup != nullptr && groupname == m_lastPressedGroup->text()) {
             file_button->show();
         }
 
-        m_filesGroup.emplace(file_button, FileGroup(filename, username, groupname));
-
         connect(file_button, &QPushButton::clicked, this, &ChattingWindow::downloadGroupFile);
 
         addWidgetToLayout(file_button, Qt::AlignLeft);
 
         notificationPassGroup(QString::fromStdString(groupname));
+
+        return file_button;
     }
 
     QString ChattingWindow::findNewGroupName() {
@@ -131,8 +130,12 @@ namespace SignalSync {
             displayMessages(*message, t_group_name, GroupB);
         }
 
-        for (auto& [button, group_file] : m_filesGroup) {
-            if (QString::fromStdString(group_file.getGroupName()) == t_group_name) { button->show(); }
+        displayGroupFileButtons(t_group_name);
+    }
+
+    void ChattingWindow::displayGroupFileButtons(const QString& t_group_name) {
+        for (auto& button : m_data.getListGroupFiles(t_group_name)) {
+            button->show();
         }
     }
 

@@ -22,13 +22,10 @@
 #include "./Assets/UnqiuePtr.h"
 #include "./Assets/FileGroup.h"
 #include "./Messages/DataStructures.h"
+#include "./Assets/Encrypt.h"
 namespace Ui { class ChattingWindow; }
 
 // UI Methods: all display methods
-
-// Lets split up where our data is actually being stored...
-
-// Pull encrypt into a seperate class
 
 namespace SignalSync {
     constexpr bool OTHER_USER = true;
@@ -60,9 +57,6 @@ namespace SignalSync {
         QFont m_titleFont;
         QFont m_buttonAddGroupFont;
         QFont m_buttonFont;
-        std::unordered_map<QChar, QChar> m_encryptMap;
-        std::unordered_map <QPushButton*, FileUser> m_filesUsers;
-        std::unordered_map <QPushButton*, FileGroup> m_filesGroup;
         Network m_network;
         std::thread m_thread;
         std::vector<std::thread> m_threadPool;
@@ -101,21 +95,20 @@ namespace SignalSync {
         void removeUserfromScreen(QPushButton* btn);
         QPushButton* addGrouptoScreen(const QString group_name);
         void removeAllChatItemsFromScreen();
-        void initEncryptMap();
         void initUI();
-        void encrypt(QString& message);
         void networkThreadFunction();
         std::pair<QPushButton*, QString> createAndStyleGroupButton();
         QPushButton* createAndStyleButton(const QString& name);
         QPushButton* createAndStyleFileButton(const std::string& fileName);
-        void addFileButtonToScreenUser(const std::string fileName, const std::string username);
-        void addFileButtonToScreenGroup(const std::string filename, const std::string username, const std::string groupname);
+        QPushButton* addFileButtonToScreenUser(const std::string fileName, const std::string username);
+        QPushButton* addFileButtonToScreenGroup(const std::string filename, const std::string username, const std::string groupname);
         void downloadUserFile();
         void downloadGroupFile();
         void threadShutdown();
         void displayUserMessages(const QString& t_user_name);
         void displayGroupMessages(const QString& t_group_name);
-        void displayFileButtons(const QString& user_or_group_name);
+        void displayUserFileButtons(const QString& user);
+        void displayGroupFileButtons(const QString& t_group_name);
         void displayMessages(UserMessage& t_messages, const QString& user_or_group_name, bool user_or_group);
         void notificationPassUser(const QString user_from);
         void notificationPassGroup(const QString& user_from);
@@ -136,7 +129,6 @@ namespace SignalSync {
         void hideGroups();
         void showUsers();
         void showGroups();
-        QString decrypt(const std::string message);
     private slots:
         void on_sendButton_clicked();
         void on_fileButton_clicked();

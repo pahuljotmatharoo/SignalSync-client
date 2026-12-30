@@ -22,7 +22,13 @@ namespace SignalSync {
         if (user_messages) {
             displayMessages(*user_messages.value(), t_user_name, UserB);
 
-            displayFileButtons(t_user_name);
+            displayUserFileButtons(t_user_name);
+        }
+    }
+
+    void ChattingWindow::displayUserFileButtons(const QString& user) {
+        for (auto& button : m_data.getListUserFiles(user)) {
+            button->show();
         }
     }
 
@@ -31,7 +37,7 @@ namespace SignalSync {
 
         for (int i{ 0 }; i < vec.size(); i++) {
             if (vec[i].first == CURR_USER) {
-                sendMessageToScreenSend(decrypt(vec[i].second.toStdString())); // need to decrypt local message
+                sendMessageToScreenSend(Encrypt::decrypt(vec[i].second.toStdString())); // need to decrypt local message
             }
             else {
                 sendMessageToScreenRecv(vec[i].second, user_or_group_name, user_or_group);
@@ -43,10 +49,9 @@ namespace SignalSync {
         QString dirName = QFileDialog::getExistingDirectory(this, tr("Select a directory"), "/home", QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
 
         QPushButton* btn = qobject_cast<QPushButton*>(sender());
-        const std::string filename = btn->text().toStdString();
-        const std::string& username = m_filesUsers[btn].getUsername();
+        auto file = m_data.getUserFile(btn);
 
-        m_network.startDownloadFile(filename, username, NetworkRequest::FILE_DOWNLOAD_USER);
+        m_network.startDownloadFile(file.value()->getFilename(), file.value()->getUsername(), NetworkRequest::FILE_DOWNLOAD_USER);
 
         // Pretty much using Producer-Consumer pattern
         m_fileDownloadStart.release();
@@ -60,20 +65,20 @@ namespace SignalSync {
         }
     }
 
-    void ChattingWindow::addFileButtonToScreenUser(const std::string filename, const std::string username) {
+    QPushButton* ChattingWindow::addFileButtonToScreenUser(const std::string filename, const std::string username) {
         QPushButton* file_button = createAndStyleFileButton(filename);
 
         if (m_lastPressedUser != nullptr && QString::fromStdString(username) == m_lastPressedUser->text()) {
             file_button->show();
         }
 
-        m_filesUsers.emplace(file_button, FileUser(filename, username));
-
         connect(file_button, &QPushButton::clicked, this, &ChattingWindow::downloadUserFile);
 
         addWidgetToLayout(file_button, Qt::AlignLeft);
 
         notificationPassUser(QString::fromStdString(username));
+
+        return file_button;
     }
 
     void ChattingWindow::on_userList_clicked() {
